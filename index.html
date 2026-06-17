@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nortek Hendriks — Siemens SITRANS MLFB Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@300;400;500;600&family=DM+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --nh-dark:#0E2138;--nh-darker:#06121F;--nh-mid:#1E3A5F;
+  --teal:#009999;--teal-dark:#006F6F;--teal-light:#33B5B5;
+  --yellow:#FFD200;--yellow-dark:#C9A700;
+  --black:#1B1B1B;--text:#1c2128;
+  --white:#fff;--gray-50:#f7f8fa;--gray-100:#edf0f4;--gray-200:#dadfe6;
+  --gray-400:#9ba3ad;--gray-600:#525a64;
+  --green:#2d6a2d;--green-bg:#e8f5e9;
+  --amber:#92570a;--amber-bg:#fff8e1;
+  --red:#c8102e;
+  --radius:6px;--radius-lg:12px;
+}
+body{font-family:'Barlow',sans-serif;background:var(--gray-50);color:var(--text);min-height:100vh}
+header{background:var(--nh-dark);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;border-bottom:3px solid var(--teal)}
+.h-logo{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.h-logo .sub{font-size:12px;font-weight:400;color:rgba(255,255,255,.65);margin-left:14px;text-transform:none;letter-spacing:0;border-left:1px solid rgba(255,255,255,.25);padding-left:14px}
+.cart-btn{background:var(--teal);color:#fff;border:none;padding:8px 16px;border-radius:20px;font-family:'Barlow',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .15s}
+.cart-btn:hover{background:var(--teal-dark)}
+.cart-count{background:var(--yellow);color:var(--black);width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+
+main{max-width:1100px;margin:0 auto;padding:1.5rem 1.25rem}
+.page-title{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:700;color:var(--black);margin-bottom:.25rem;text-transform:uppercase;letter-spacing:.02em}
+.page-title .accent{color:var(--teal)}
+.page-sub{font-size:13px;color:var(--gray-600);margin-bottom:1.5rem;line-height:1.4}
+
+.disclaimer{background:#fff8e1;border-left:4px solid var(--yellow-dark);padding:.7rem 1rem;margin-bottom:1.5rem;font-size:12px;color:var(--black);border-radius:var(--radius);line-height:1.5}
+.disclaimer strong{color:var(--nh-dark)}
+
+.card{background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.step-label{display:inline-block;background:var(--nh-dark);color:#fff;font-size:10px;font-weight:600;letter-spacing:.1em;padding:3px 9px;border-radius:10px;margin-right:8px;text-transform:uppercase;font-family:'Barlow',sans-serif}
+.card-title{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;color:var(--black);margin-bottom:1rem;padding-bottom:.6rem;border-bottom:2px solid var(--teal);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center}
+
+/* Family/model grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.6rem}
+.tile{border:2px solid var(--gray-200);border-radius:var(--radius);padding:.85rem;cursor:pointer;transition:all .15s;background:#fff;position:relative}
+.tile:hover{border-color:var(--teal);background:#f5fafa}
+.tile.selected{border-color:var(--teal);background:linear-gradient(180deg,#fff,#e6f7f7);box-shadow:0 2px 8px rgba(0,153,153,.12)}
+.tile.selected::after{content:'✓';position:absolute;top:.4rem;right:.55rem;width:18px;height:18px;background:var(--teal);color:#fff;border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.tile.disabled{opacity:.4;cursor:not-allowed}
+.tile.disabled:hover{border-color:var(--gray-200);background:#fff}
+.tile-letter{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;color:var(--teal);line-height:1}
+.tile-name{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--black);text-transform:uppercase;line-height:1.15;margin-top:2px}
+.tile-desc{font-size:11px;color:var(--gray-600);margin-top:3px;line-height:1.3}
+.tile-tag{display:inline-block;background:var(--gray-50);font-size:9px;color:var(--gray-600);padding:1px 6px;border-radius:8px;letter-spacing:.04em;margin-top:.4rem;font-weight:600;text-transform:uppercase}
+.tile-tag.coming{background:var(--yellow);color:var(--black)}
+
+/* Form layout */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+label{font-size:11px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.04em}
+label .req{color:var(--red);margin-left:2px}
+select,input{font-family:'Barlow',sans-serif;font-size:14px;color:var(--text);background:#fff;border:1px solid var(--gray-200);border-radius:var(--radius);padding:9px 11px;outline:none;transition:border-color .15s;width:100%}
+input[type=number]{font-family:'DM Mono',monospace;font-weight:500}
+select:focus,input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,153,153,.12)}
+
+.btn{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:none;border-radius:var(--radius);padding:11px 22px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--nh-dark);color:#fff}
+.btn-primary:hover{background:var(--nh-darker)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{background:var(--teal-dark)}
+.btn-yellow{background:var(--yellow);color:var(--black)}
+.btn-yellow:hover{background:var(--yellow-dark)}
+.btn-ghost{background:#fff;color:var(--nh-dark);border:1.5px solid var(--gray-200)}
+.btn-ghost:hover{border-color:var(--nh-dark)}
+.btn-sm{padding:7px 14px;font-size:12px}
+
+/* MLFB output box */
+.mlfb-box{background:linear-gradient(135deg,var(--nh-dark),var(--nh-mid));color:#fff;border-radius:var(--radius-lg);padding:1.25rem 1.5rem;margin-top:1rem;border:2px solid var(--teal);position:relative;overflow:hidden}
+.mlfb-box::before{content:'';position:absolute;top:0;left:0;width:6px;height:100%;background:var(--teal)}
+.mlfb-label{font-size:10px;color:rgba(255,255,255,.6);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.mlfb-code{font-family:'DM Mono',monospace;font-size:24px;font-weight:600;letter-spacing:.04em;color:#fff;word-break:break-all;margin-bottom:.5rem}
+.mlfb-meta{font-size:11px;color:rgba(255,255,255,.7);font-family:'DM Mono',monospace}
+.mlfb-actions{display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap}
+
+/* Cart drawer */
+.cart-drawer{position:fixed;top:0;right:-100%;width:100%;max-width:420px;height:100vh;background:#fff;border-left:3px solid var(--teal);box-shadow:-4px 0 24px rgba(0,0,0,.12);transition:right .25s ease;z-index:200;display:flex;flex-direction:column}
+.cart-drawer.open{right:0}
+.cart-header{background:var(--nh-dark);color:#fff;padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--teal)}
+.cart-header h2{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.cart-close{background:none;border:none;color:#fff;cursor:pointer;font-size:24px;line-height:1}
+.cart-body{flex:1;overflow-y:auto;padding:1rem 1.25rem}
+.cart-item{border:1px solid var(--gray-200);border-radius:var(--radius);padding:.75rem;margin-bottom:.5rem;position:relative}
+.cart-item-code{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:var(--nh-dark);word-break:break-all;margin-bottom:4px}
+.cart-item-meta{font-size:11px;color:var(--gray-600);line-height:1.3}
+.cart-item-remove{position:absolute;top:.5rem;right:.5rem;background:none;border:none;color:var(--gray-400);cursor:pointer;font-size:18px;line-height:1;padding:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cart-item-remove:hover{color:var(--red);background:#fff0f0}
+.cart-empty{text-align:center;color:var(--gray-400);padding:3rem 1rem;font-size:13px}
+.cart-footer{border-top:1px solid var(--gray-200);padding:1rem 1.25rem;background:var(--gray-50)}
+.cart-footer .form-grid{gap:.6rem}
+.cart-footer label{font-size:10px}
+.cart-footer input,.cart-footer textarea{font-size:13px;padding:7px 9px}
+.cart-footer textarea{font-family:'Barlow',sans-serif;border:1px solid var(--gray-200);border-radius:var(--radius);width:100%;resize:vertical;min-height:50px;outline:none}
+.cart-footer textarea:focus{border-color:var(--teal)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;display:none}
+.overlay.active{display:block}
+
+.warn-box{background:var(--amber-bg);border-left:3px solid var(--amber);padding:.65rem .85rem;margin-top:.5rem;font-size:12px;color:var(--amber);border-radius:var(--radius)}
+
+.specs-summary{background:var(--gray-50);border:1px solid var(--gray-100);border-radius:var(--radius);padding:.75rem 1rem;margin-top:.75rem}
+.specs-summary h4{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gray-600);margin-bottom:.4rem}
+.specs-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;font-size:12px}
+.specs-list span{color:var(--gray-600)}
+.specs-list strong{color:var(--black);font-weight:600;margin-left:4px}
+
+.powered{text-align:center;font-size:11px;color:var(--gray-400);margin-top:2rem;padding:1rem 0;border-top:1px solid var(--gray-200)}
+.powered .nh{color:var(--nh-dark);font-weight:700}
+
+@media (max-width:640px){
+  main{padding:1rem .75rem}
+  .page-title{font-size:22px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .h-logo .sub{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-logo">
+    NORTEK HENDRIKS
+    <span class="sub">Siemens SITRANS · MLFB Code Generator</span>
+  </div>
+  <button class="cart-btn" onclick="openCart()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+    Cart <span class="cart-count" id="cartCount">0</span>
+  </button>
+</header>
+
+<main>
+  <h1 class="page-title">SITRANS <span class="accent">MLFB</span> Generator</h1>
+  <p class="page-sub">Configure your Siemens process instrumentation, generate the MLFB code, and send the request to Nortek Hendriks for pricing and lead time.</p>
+
+  <div class="disclaimer">
+    ⓘ <strong>How this works.</strong> This tool builds an indicative Siemens MLFB code from your configuration. Generated codes are validated by Nortek Hendriks against Siemens PIA Life Cycle Portal before quote. Add the configurations to your cart and submit the cumulative request — we reply with confirmed codes, pricing, and delivery within 24-48h.
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="step-label">Step 1</span>Family</div>
+    <div class="grid" id="familyGrid"></div>
+  </div>
+
+  <div class="card" id="modelCard" style="display:none">
+    <div class="card-title"><span class="step-label">Step 2</span><span id="modelTitle">Model</span></div>
+    <div class="grid" id="modelGrid"></div>
+  </div>
+
+  <div class="card" id="configCard" style="display:none">
+    <div class="card-title"><span class="step-label">Step 3</span><span id="configTitle">Configure</span></div>
+    <div class="form-grid" id="configForm"></div>
+    <div class="mlfb-box" id="mlfbBox" style="display:none">
+      <div class="mlfb-label">Generated MLFB Code · indicative</div>
+      <div class="mlfb-code" id="mlfbCode">—</div>
+      <div class="mlfb-meta" id="mlfbMeta">—</div>
+      <div class="specs-summary" id="specsSummary" style="background:rgba(255,255,255,.08);border:none;color:rgba(255,255,255,.85)"></div>
+      <div class="mlfb-actions">
+        <button class="btn btn-yellow" onclick="addToCart()">+ Add to Cart</button>
+        <button class="btn btn-ghost" onclick="copyMLFB()" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">📋 Copy code</button>
+        <button class="btn btn-ghost" onclick="resetConfig()" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)">↻ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="powered">
+    <span class="nh">Nortek Hendriks</span> · roberto.alberio@nortekhendriks.com · +39 351 60 70 681<br>
+    Siemens SITRANS Code Generator — built by NH Tech Solutions
+  </div>
+</main>
+
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-header">
+    <h2>Configuration Cart</h2>
+    <button class="cart-close" onclick="closeCart()">×</button>
+  </div>
+  <div class="cart-body" id="cartBody"></div>
+  <div class="cart-footer">
+    <h4 style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gray-600);margin-bottom:.5rem">Your details (for the request)</h4>
+    <div class="form-grid">
+      <div class="fg">
+        <label>Your name <span class="req">*</span></label>
+        <input type="text" id="reqName" placeholder="John Smith">
+      </div>
+      <div class="fg">
+        <label>Company / Distributor</label>
+        <input type="text" id="reqCompany" placeholder="ACME Engineering Ltd">
+      </div>
+      <div class="fg full">
+        <label>Email <span class="req">*</span></label>
+        <input type="email" id="reqEmail" placeholder="you@company.com">
+      </div>
+      <div class="fg full">
+        <label>Project / End user / Notes</label>
+        <textarea id="reqNotes" placeholder="Project name, end user, urgency, special requirements..."></textarea>
+      </div>
+    </div>
+    <button class="btn btn-teal" style="width:100%;margin-top:.75rem" onclick="submitRequest()">📧 Send request to Nortek Hendriks</button>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// SIEMENS SITRANS DATABASE
+// MLFB structure indicative — based on FI 01 catalog
+// =====================================================
+
+const FAMILIES = [
+  { code:'P', name:'SITRANS P', icon:'P', desc:'Pressure transmitters · gauge, absolute, differential', enabled:true },
+  { code:'T', name:'SITRANS T', icon:'T', desc:'Temperature transmitters · head, rail, field', enabled:true },
+  { code:'F', name:'SITRANS F', icon:'F', desc:'Flow meters · magnetic, Coriolis, ultrasonic, vortex', enabled:true },
+  { code:'L', name:'SITRANS L', icon:'L', desc:'Level meters · radar, ultrasonic, capacitance', enabled:false },
+  { code:'SP', name:'SIPART PS', icon:'PS', desc:'Valve positioners · electropneumatic', enabled:false },
+  { code:'SR', name:'SIREC', icon:'R', desc:'Recorders · paperless, hybrid', enabled:false },
+];
+
+// SITRANS P family
+const MODELS_P = [
+  { code:'P200', name:'SITRANS P200/210/220', desc:'Compact OEM transmitter (gauge/absolute)', mlfbBase:'7MF1564', enabled:true },
+  { code:'P300', name:'SITRANS P300', desc:'Hygienic / 3A / EHEDG (gauge/absolute)', mlfbBase:'7MF8023', enabled:true },
+  { code:'P320', name:'SITRANS P320', desc:'Premium gauge/absolute · SIL2/SIL3', mlfbBase:'7MF0330', enabled:true },
+  { code:'P420', name:'SITRANS P420', desc:'Premium differential pressure · SIL2/SIL3', mlfbBase:'7MF0440', enabled:true },
+  { code:'P500', name:'SITRANS P500', desc:'High-accuracy DP transmitter', mlfbBase:'7MF5613', enabled:true },
+  { code:'PDS', name:'SITRANS P DS III', desc:'Legacy series (compatibility / spares)', mlfbBase:'7MF4033', enabled:true },
+];
+
+// SITRANS T family
+const MODELS_T = [
+  { code:'TH100', name:'SITRANS TH100', desc:'Head-mount, Pt100 economic', mlfbBase:'7NG3211', enabled:true },
+  { code:'TH200', name:'SITRANS TH200', desc:'Head-mount universal, 4-20mA', mlfbBase:'7NG3212', enabled:true },
+  { code:'TH300', name:'SITRANS TH300', desc:'Head-mount HART universal', mlfbBase:'7NG3213', enabled:true },
+  { code:'TH320', name:'SITRANS TH320', desc:'Head-mount HART · SIL2', mlfbBase:'7NG0220', enabled:true },
+  { code:'TH420', name:'SITRANS TH420', desc:'Head-mount PROFIBUS PA / FF', mlfbBase:'7NG0240', enabled:true },
+  { code:'TR320', name:'SITRANS TR320', desc:'DIN-rail mount · HART · SIL2', mlfbBase:'7NG0320', enabled:true },
+  { code:'TR420', name:'SITRANS TR420', desc:'DIN-rail mount · PROFIBUS / FF', mlfbBase:'7NG0340', enabled:true },
+  { code:'TF290', name:'SITRANS TF290', desc:'Field transmitter with display', mlfbBase:'7NG3133', enabled:true },
+];
+
+// SITRANS F family — 5 technologies
+const MODELS_F = [
+  { code:'MAG1100', name:'MAG 1100', desc:'Magnetic · compact food/pharma', mlfbBase:'7ME6580', enabled:true, tech:'magnetic' },
+  { code:'MAG3100', name:'MAG 3100', desc:'Magnetic · process industry', mlfbBase:'7ME6310', enabled:true, tech:'magnetic' },
+  { code:'MAG5100W', name:'MAG 5100 W', desc:'Magnetic · water & wastewater', mlfbBase:'7ME6520', enabled:true, tech:'magnetic' },
+  { code:'MAG6000', name:'MAG 6000 transmitter', desc:'Magnetic transmitter (pair with sensor)', mlfbBase:'7ME6910', enabled:true, tech:'magnetic' },
+  { code:'MAG8000', name:'MAG 8000', desc:'Magnetic · battery powered (water utility)', mlfbBase:'7ME6810', enabled:true, tech:'magnetic' },
+  { code:'FC410', name:'SITRANS FC410', desc:'Coriolis · compact', mlfbBase:'7ME4610', enabled:true, tech:'coriolis' },
+  { code:'FC430', name:'SITRANS FC430', desc:'Coriolis · transmitter premium', mlfbBase:'7ME4630', enabled:true, tech:'coriolis' },
+  { code:'FCT030', name:'SITRANS FCT030', desc:'Coriolis transmitter remote', mlfbBase:'7ME4720', enabled:true, tech:'coriolis' },
+  { code:'FUS060', name:'SITRANS FUS060', desc:'Ultrasonic inline · single path', mlfbBase:'7ME3520', enabled:true, tech:'ultrasonic' },
+  { code:'FUS080', name:'SITRANS FUS080', desc:'Ultrasonic inline · multi-path gas', mlfbBase:'7ME3580', enabled:true, tech:'ultrasonic' },
+  { code:'FS230', name:'SITRANS FS230', desc:'Ultrasonic clamp-on · permanent', mlfbBase:'7ME3723', enabled:true, tech:'ultrasonic' },
+  { code:'FST030', name:'SITRANS FST030', desc:'Ultrasonic clamp-on transmitter', mlfbBase:'7ME3733', enabled:true, tech:'ultrasonic' },
+  { code:'FV', name:'SITRANS F V', desc:'Vortex flow meter', mlfbBase:'7ME8620', enabled:true, tech:'vortex' },
+];
+
+const MODELS_BY_FAMILY = { P: MODELS_P, T: MODELS_T, F: MODELS_F };
+
+// Configuration schemas — drives MLFB code suffix
+function getConfigSchema(family, modelCode) {
+  // Common option lists
+  const ATEX = [
+    { val:'00', label:'No ATEX / standard' },
+    { val:'1A', label:'ATEX II 2G Ex ia (intrinsic safety)' },
+    { val:'1D', label:'ATEX II 1/2G Ex d (flameproof)' },
+    { val:'1B', label:'ATEX II 3G Ex nA (zone 2)' },
+    { val:'1C', label:'IECEx Ex ia / Ex d' },
+    { val:'1F', label:'FM Class I Div 1' },
+  ];
+  const SIL = [
+    { val:'00', label:'Standard (no SIL declaration)' },
+    { val:'C20', label:'SIL2 capable (per IEC 61508)' },
+    { val:'C30', label:'SIL3 capable (per IEC 61508)' },
+  ];
+  const OUTPUT_HART = [
+    { val:'1', label:'4-20 mA HART' },
+    { val:'2', label:'4-20 mA HART · SIL' },
+    { val:'3', label:'PROFIBUS PA' },
+    { val:'4', label:'FOUNDATION Fieldbus' },
+  ];
+  const PROCESS_CONN_PRESS = [
+    { val:'A1', label:'1/2"-14 NPT female' },
+    { val:'A2', label:'G 1/2 B (ISO 228)' },
+    { val:'B1', label:'M20×1.5 male' },
+    { val:'B2', label:'1/2"-14 NPT male' },
+    { val:'C1', label:'Flange 1/2" Class 150 RF' },
+    { val:'C2', label:'Flange 1" Class 150 RF' },
+    { val:'C3', label:'Flange 2" Class 150 RF' },
+    { val:'C4', label:'Flange DN25 PN40' },
+    { val:'C5', label:'Flange DN50 PN40' },
+    { val:'D1', label:'Tri-clamp 1.5" (sanitary)' },
+    { val:'D2', label:'Tri-clamp 2" (sanitary)' },
+  ];
+  const WETTED_MAT = [
+    { val:'1', label:'316L stainless steel' },
+    { val:'2', label:'Hastelloy C276' },
+    { val:'3', label:'Monel 400' },
+    { val:'4', label:'Tantalum' },
+    { val:'5', label:'PVDF lined' },
+  ];
+  const DISPLAY = [
+    { val:'0', label:'No display' },
+    { val:'1', label:'LCD digital display' },
+    { val:'2', label:'LCD with bargraph' },
+  ];
+
+  // Family P (pressure) - uses gauge/abs/diff range
+  if (family === 'P') {
+    if (modelCode === 'P200') {
+      return [
+        { id:'measType', label:'Measurement type', options:[
+          { val:'G', label:'Gauge' }, { val:'A', label:'Absolute' }
+        ]},
+        { id:'range', label:'Pressure range', options:[
+          { val:'01', label:'0...160 mbar' },
+          { val:'02', label:'0...600 mbar' },
+          { val:'03', label:'0...4 bar' },
+          { val:'04', label:'0...10 bar' },
+          { val:'05', label:'0...40 bar' },
+          { val:'06', label:'0...100 bar' },
+          { val:'07', label:'0...400 bar' },
+        ]},
+        { id:'output', label:'Output signal', options:[
+          { val:'1', label:'4-20 mA (no HART)' },
+          { val:'2', label:'4-20 mA HART' },
+        ]},
+        { id:'process', label:'Process connection', options:PROCESS_CONN_PRESS },
+        { id:'wetted', label:'Wetted material', options:WETTED_MAT },
+      ];
+    }
+    if (modelCode === 'P300') {
+      return [
+        { id:'measType', label:'Measurement type', options:[
+          { val:'G', label:'Gauge' }, { val:'A', label:'Absolute' }
+        ]},
+        { id:'range', label:'Pressure range', options:[
+          { val:'02', label:'0...600 mbar' },
+          { val:'03', label:'0...1.6 bar' },
+          { val:'04', label:'0...4 bar' },
+          { val:'05', label:'0...10 bar' },
+          { val:'06', label:'0...40 bar' },
+        ]},
+        { id:'output', label:'Output signal', options:OUTPUT_HART },
+        { id:'process', label:'Hygienic connection', options:[
+          { val:'D1', label:'Tri-clamp 1" sanitary' },
+          { val:'D2', label:'Tri-clamp 1.5" sanitary' },
+          { val:'D3', label:'Tri-clamp 2" sanitary' },
+          { val:'D4', label:'Varivent N (DN25)' },
+          { val:'D5', label:'Varivent N (DN40)' },
+          { val:'D6', label:'DIN 11851 DN25' },
+          { val:'D7', label:'DIN 11851 DN50' },
+        ]},
+        { id:'cert', label:'Hygienic certification', options:[
+          { val:'00', label:'Standard' },
+          { val:'3A', label:'3A approved' },
+          { val:'EH', label:'EHEDG approved' },
+          { val:'3E', label:'3A + EHEDG + FDA' },
+        ]},
+        { id:'display', label:'Display', options:DISPLAY },
+      ];
+    }
+    if (modelCode === 'P320' || modelCode === 'P420') {
+      const isDP = modelCode === 'P420';
+      return [
+        ...(isDP ? [
+          { id:'range', label:'DP range', options:[
+            { val:'01', label:'0...20 mbar (very small DP)' },
+            { val:'02', label:'0...60 mbar' },
+            { val:'03', label:'0...250 mbar' },
+            { val:'04', label:'0...1.6 bar' },
+            { val:'05', label:'0...5 bar' },
+            { val:'06', label:'0...30 bar' },
+            { val:'07', label:'0...100 bar' },
+          ]},
+          { id:'staticP', label:'Max static pressure', options:[
+            { val:'1', label:'PN 160 (16 MPa)' },
+            { val:'2', label:'PN 250 (25 MPa)' },
+            { val:'3', label:'PN 420 (42 MPa)' },
+          ]},
+        ] : [
+          { id:'measType', label:'Measurement type', options:[
+            { val:'G', label:'Gauge' }, { val:'A', label:'Absolute' }
+          ]},
+          { id:'range', label:'Pressure range', options:[
+            { val:'01', label:'0...100 mbar' },
+            { val:'02', label:'0...600 mbar' },
+            { val:'03', label:'0...4 bar' },
+            { val:'04', label:'0...16 bar' },
+            { val:'05', label:'0...60 bar' },
+            { val:'06', label:'0...160 bar' },
+            { val:'07', label:'0...400 bar' },
+            { val:'08', label:'0...700 bar' },
+          ]},
+        ]),
+        { id:'output', label:'Output signal', options:OUTPUT_HART },
+        { id:'process', label:'Process connection', options:PROCESS_CONN_PRESS },
+        { id:'wetted', label:'Wetted material', options:WETTED_MAT },
+        { id:'sil', label:'SIL declaration', options:SIL },
+        { id:'atex', label:'Hazardous area', options:ATEX },
+        { id:'display', label:'Display', options:DISPLAY },
+      ];
+    }
+    if (modelCode === 'P500') {
+      return [
+        { id:'range', label:'DP range', options:[
+          { val:'01', label:'0...60 mbar' },
+          { val:'02', label:'0...250 mbar' },
+          { val:'03', label:'0...1.6 bar' },
+          { val:'04', label:'0...5 bar' },
+          { val:'05', label:'0...30 bar' },
+        ]},
+        { id:'staticP', label:'Max static pressure', options:[
+          { val:'1', label:'PN 160' }, { val:'2', label:'PN 420' }
+        ]},
+        { id:'output', label:'Output signal', options:OUTPUT_HART },
+        { id:'process', label:'Process connection', options:PROCESS_CONN_PRESS },
+        { id:'wetted', label:'Wetted material', options:WETTED_MAT },
+        { id:'sil', label:'SIL declaration', options:SIL },
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+    if (modelCode === 'PDS') {
+      return [
+        { id:'measType', label:'Measurement type', options:[
+          { val:'G', label:'Gauge' }, { val:'A', label:'Absolute' }, { val:'D', label:'Differential' }
+        ]},
+        { id:'range', label:'Range', options:[
+          { val:'01', label:'0...60 mbar' },
+          { val:'02', label:'0...600 mbar' },
+          { val:'03', label:'0...4 bar' },
+          { val:'04', label:'0...40 bar' },
+          { val:'05', label:'0...400 bar' },
+        ]},
+        { id:'output', label:'Output', options:[
+          { val:'1', label:'4-20 mA HART' },
+          { val:'3', label:'PROFIBUS PA' },
+        ]},
+        { id:'process', label:'Process connection', options:PROCESS_CONN_PRESS },
+        { id:'note', label:'Note', options:[
+          { val:'L', label:'⚠ Legacy series — for spares only (P320/P420 successor)' },
+        ]},
+      ];
+    }
+  }
+
+  // Family T (temperature)
+  if (family === 'T') {
+    const SENSOR_TYPE = [
+      { val:'P3', label:'Pt100 (3-wire)' },
+      { val:'P4', label:'Pt100 (4-wire)' },
+      { val:'P2', label:'Pt100 (2-wire)' },
+      { val:'TC', label:'Thermocouple K, J, T, N, R, S, B' },
+      { val:'NI', label:'Ni100' },
+      { val:'OH', label:'mV / Ohm input' },
+    ];
+    const RANGES_T = [
+      { val:'01', label:'-200...+850°C (Pt100 wide)' },
+      { val:'02', label:'-50...+250°C (process standard)' },
+      { val:'03', label:'-200...+200°C (cryogenic / low T)' },
+      { val:'04', label:'0...+1300°C (TC type K)' },
+      { val:'05', label:'0...+1700°C (TC type R/S high T)' },
+      { val:'06', label:'Custom range (specify in notes)' },
+    ];
+    if (modelCode === 'TH100') {
+      return [
+        { id:'sensor', label:'Sensor type', options:[ { val:'P3', label:'Pt100 (3-wire)' }, { val:'P2', label:'Pt100 (2-wire)' } ]},
+        { id:'range', label:'Range', options:[
+          { val:'02', label:'-50...+250°C' },
+          { val:'07', label:'0...+150°C' },
+        ]},
+        { id:'output', label:'Output', options:[ { val:'1', label:'4-20 mA (no HART)' } ]},
+      ];
+    }
+    if (['TH200','TH300','TH320','TH420','TR320','TR420'].includes(modelCode)) {
+      const hasSil = ['TH320','TH420','TR320','TR420'].includes(modelCode);
+      const isPB = ['TH420','TR420'].includes(modelCode);
+      return [
+        { id:'sensor', label:'Sensor type', options:SENSOR_TYPE },
+        { id:'range', label:'Range', options:RANGES_T },
+        { id:'output', label:'Output', options:isPB ? [
+          { val:'3', label:'PROFIBUS PA' },
+          { val:'4', label:'FOUNDATION Fieldbus H1' },
+        ] : [
+          { val:'1', label:'4-20 mA' },
+          { val:'2', label:'4-20 mA HART' },
+        ]},
+        ...(hasSil ? [{ id:'sil', label:'SIL', options:SIL }] : []),
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+    if (modelCode === 'TF290') {
+      return [
+        { id:'sensor', label:'Sensor type', options:SENSOR_TYPE },
+        { id:'range', label:'Range', options:RANGES_T },
+        { id:'output', label:'Output', options:OUTPUT_HART.slice(0,2) },
+        { id:'process', label:'Process connection', options:[
+          { val:'A1', label:'1/2"-14 NPT' },
+          { val:'A2', label:'G 1/2 (ISO 228)' },
+          { val:'C1', label:'Flange DN25 PN40' },
+        ]},
+        { id:'probeL', label:'Probe length', options:[
+          { val:'L1', label:'100 mm' },
+          { val:'L2', label:'250 mm' },
+          { val:'L3', label:'500 mm' },
+          { val:'L4', label:'1000 mm' },
+          { val:'L5', label:'Custom (specify in notes)' },
+        ]},
+        { id:'atex', label:'Hazardous area', options:ATEX },
+        { id:'display', label:'Display', options:[ { val:'1', label:'LCD with backlight' } ]},
+      ];
+    }
+  }
+
+  // Family F (flow)
+  if (family === 'F') {
+    const FLOW_DN = [
+      { val:'D1', label:'DN15 (1/2")' },
+      { val:'D2', label:'DN25 (1")' },
+      { val:'D3', label:'DN50 (2")' },
+      { val:'D4', label:'DN80 (3")' },
+      { val:'D5', label:'DN100 (4")' },
+      { val:'D6', label:'DN150 (6")' },
+      { val:'D7', label:'DN200 (8")' },
+      { val:'D8', label:'DN250 (10")' },
+      { val:'D9', label:'DN300 (12")' },
+      { val:'DA', label:'DN400 (16")' },
+      { val:'DB', label:'DN500 (20")' },
+      { val:'DC', label:'DN600 (24")' },
+    ];
+    const LINING_MAG = [
+      { val:'L1', label:'Hard rubber (water)' },
+      { val:'L2', label:'PTFE (chemical)' },
+      { val:'L3', label:'PFA (high-purity / hygienic)' },
+      { val:'L4', label:'Polyurethane (abrasive slurry)' },
+      { val:'L5', label:'Soft rubber (food/wastewater)' },
+    ];
+    const ELECTRODES = [
+      { val:'E1', label:'316L stainless' },
+      { val:'E2', label:'Hastelloy C276' },
+      { val:'E3', label:'Tantalum' },
+      { val:'E4', label:'Platinum' },
+    ];
+    const FLANGES = [
+      { val:'F1', label:'PN10/16 EN 1092-1' },
+      { val:'F2', label:'PN25 EN 1092-1' },
+      { val:'F3', label:'PN40 EN 1092-1' },
+      { val:'F4', label:'ANSI 150 RF' },
+      { val:'F5', label:'ANSI 300 RF' },
+      { val:'F6', label:'ANSI 600 RF' },
+    ];
+    
+    if (modelCode.startsWith('MAG')) {
+      const isWater = modelCode === 'MAG5100W' || modelCode === 'MAG8000';
+      const isCompact = modelCode === 'MAG1100';
+      const isTransmitter = modelCode === 'MAG6000';
+      
+      if (isTransmitter) {
+        return [
+          { id:'mount', label:'Mounting', options:[
+            { val:'M1', label:'Wall mount IP67' },
+            { val:'M2', label:'19" rack mount' },
+            { val:'M3', label:'Compact (sensor mounted)' },
+          ]},
+          { id:'output', label:'Output / comm', options:[
+            { val:'1', label:'4-20 mA HART' },
+            { val:'3', label:'PROFIBUS PA / DP' },
+            { val:'4', label:'FOUNDATION Fieldbus' },
+            { val:'5', label:'Modbus RTU' },
+            { val:'6', label:'Ethernet/IP' },
+          ]},
+          { id:'power', label:'Power supply', options:[
+            { val:'P1', label:'90-265 VAC' },
+            { val:'P2', label:'24 VDC' },
+          ]},
+          { id:'atex', label:'Hazardous area', options:ATEX },
+        ];
+      }
+      
+      return [
+        { id:'dn', label:'Nominal diameter', options:isCompact ? FLOW_DN.slice(0,7) : FLOW_DN },
+        ...(isWater ? [] : [
+          { id:'lining', label:'Lining material', options:LINING_MAG },
+        ]),
+        { id:'electrodes', label:'Electrode material', options:ELECTRODES },
+        { id:'flanges', label:'Flange standard', options:FLANGES },
+        { id:'output', label:'Output', options:[
+          { val:'1', label:'4-20 mA HART' },
+          { val:'3', label:'PROFIBUS PA' },
+          { val:'5', label:'Modbus RTU' },
+        ]},
+        ...(isWater ? [
+          { id:'cert', label:'Drinking water cert', options:[
+            { val:'00', label:'Standard' },
+            { val:'WR', label:'WRAS / KTW / NSF' },
+          ]},
+        ] : []),
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+    
+    if (modelCode.startsWith('FC') || modelCode === 'FCT030') {
+      const isTransmitter = modelCode === 'FCT030';
+      if (isTransmitter) {
+        return [
+          { id:'output', label:'Output / comm', options:[
+            { val:'1', label:'4-20 mA HART' },
+            { val:'3', label:'PROFIBUS PA' },
+            { val:'4', label:'FOUNDATION Fieldbus' },
+            { val:'5', label:'Modbus RTU' },
+          ]},
+          { id:'mount', label:'Mounting', options:[
+            { val:'M1', label:'Wall mount IP67' },
+            { val:'M3', label:'Sensor-mounted compact' },
+          ]},
+          { id:'sil', label:'SIL', options:SIL },
+        ];
+      }
+      return [
+        { id:'dn', label:'Sensor size', options:[
+          { val:'S1', label:'DN15 (max 4 t/h)' },
+          { val:'S2', label:'DN25 (max 30 t/h)' },
+          { val:'S3', label:'DN50 (max 130 t/h)' },
+          { val:'S4', label:'DN80 (max 300 t/h)' },
+          { val:'S5', label:'DN100 (max 500 t/h)' },
+          { val:'S6', label:'DN150 (max 1100 t/h)' },
+          { val:'S7', label:'DN200 (max 2000 t/h)' },
+        ]},
+        { id:'wetted', label:'Wetted material', options:[
+          { val:'W1', label:'316L stainless' },
+          { val:'W2', label:'Hastelloy C22' },
+          { val:'W3', label:'Duplex (sour service)' },
+        ]},
+        { id:'flanges', label:'Process connection', options:FLANGES },
+        { id:'output', label:'Output', options:OUTPUT_HART },
+        { id:'sil', label:'SIL', options:SIL },
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+    
+    if (modelCode.startsWith('FUS') || modelCode.startsWith('FS') || modelCode === 'FST030') {
+      const isClampOn = modelCode.startsWith('FS') || modelCode === 'FST030';
+      const isTransmitter = modelCode === 'FST030';
+      if (isTransmitter) {
+        return [
+          { id:'output', label:'Output / comm', options:[
+            { val:'1', label:'4-20 mA HART' },
+            { val:'3', label:'PROFIBUS PA' },
+            { val:'5', label:'Modbus RTU' },
+          ]},
+          { id:'mount', label:'Mounting', options:[
+            { val:'M1', label:'Wall mount IP67' },
+            { val:'M3', label:'Compact rail' },
+          ]},
+        ];
+      }
+      return [
+        { id:'dn', label:isClampOn ? 'Pipe outer Ø range' : 'Nominal diameter', options:isClampOn ? [
+          { val:'C1', label:'15-50 mm OD' },
+          { val:'C2', label:'50-200 mm OD' },
+          { val:'C3', label:'200-2000 mm OD' },
+        ] : FLOW_DN },
+        { id:'temp', label:'Service temperature', options:[
+          { val:'T1', label:'-40...+200°C' },
+          { val:'T2', label:'-40...+260°C high T' },
+        ]},
+        ...(isClampOn ? [] : [
+          { id:'flanges', label:'Flange standard', options:FLANGES },
+          { id:'wetted', label:'Wetted material', options:[
+            { val:'W1', label:'316L' },
+            { val:'W2', label:'Hastelloy' },
+          ]},
+        ]),
+        { id:'output', label:'Output', options:OUTPUT_HART },
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+    
+    if (modelCode === 'FV') {
+      return [
+        { id:'dn', label:'Nominal diameter', options:FLOW_DN.slice(2,10) },
+        { id:'wetted', label:'Wetted material', options:[
+          { val:'W1', label:'316L stainless' },
+          { val:'W2', label:'Hastelloy' },
+        ]},
+        { id:'flanges', label:'Flange standard', options:FLANGES },
+        { id:'output', label:'Output', options:OUTPUT_HART },
+        { id:'atex', label:'Hazardous area', options:ATEX },
+      ];
+    }
+  }
+
+  return [];
+}
+
+// =====================================================
+// STATE
+// =====================================================
+let selectedFamily = null;
+let selectedModel = null;
+let currentConfig = {};
+let cart = [];
+
+// Load cart from localStorage
+try {
+  const stored = localStorage.getItem('nh-mlfb-cart');
+  if (stored) cart = JSON.parse(stored);
+} catch(e) {}
+
+// =====================================================
+// RENDER
+// =====================================================
+function renderFamilies() {
+  const grid = document.getElementById('familyGrid');
+  grid.innerHTML = FAMILIES.map((f, i) => `
+    <div class="tile ${f.enabled ? '' : 'disabled'}" ${f.enabled ? `onclick="selectFamily('${f.code}')"` : ''} id="fam-${f.code}">
+      <div class="tile-letter">${f.icon}</div>
+      <div class="tile-name">${f.name}</div>
+      <div class="tile-desc">${f.desc}</div>
+      ${f.enabled ? '' : '<span class="tile-tag coming">Phase 2</span>'}
+    </div>
+  `).join('');
+}
+
+function selectFamily(code) {
+  selectedFamily = code;
+  selectedModel = null;
+  currentConfig = {};
+  document.querySelectorAll('#familyGrid .tile').forEach(el => el.classList.remove('selected'));
+  document.getElementById('fam-' + code).classList.add('selected');
+  
+  const models = MODELS_BY_FAMILY[code];
+  if (!models) return;
+  
+  const familyName = FAMILIES.find(f => f.code === code).name;
+  document.getElementById('modelTitle').textContent = `${familyName} model`;
+  
+  const grid = document.getElementById('modelGrid');
+  grid.innerHTML = models.map(m => `
+    <div class="tile ${m.enabled ? '' : 'disabled'}" ${m.enabled ? `onclick="selectModel('${m.code}')"` : ''} id="mod-${m.code}">
+      <div class="tile-name">${m.name}</div>
+      <div class="tile-desc">${m.desc}</div>
+      <div class="tile-tag" style="font-family:'DM Mono',monospace">${m.mlfbBase}-...</div>
+    </div>
+  `).join('');
+  
+  document.getElementById('modelCard').style.display = 'block';
+  document.getElementById('configCard').style.display = 'none';
+  document.getElementById('modelCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function selectModel(code) {
+  const models = MODELS_BY_FAMILY[selectedFamily];
+  selectedModel = models.find(m => m.code === code);
+  if (!selectedModel) return;
+  
+  document.querySelectorAll('#modelGrid .tile').forEach(el => el.classList.remove('selected'));
+  document.getElementById('mod-' + code).classList.add('selected');
+  
+  document.getElementById('configTitle').textContent = `Configure ${selectedModel.name}`;
+  
+  // Render config form
+  const schema = getConfigSchema(selectedFamily, code);
+  const form = document.getElementById('configForm');
+  form.innerHTML = schema.map(field => `
+    <div class="fg ${field.id === 'note' ? 'full' : ''}">
+      <label>${field.label}</label>
+      <select id="cfg-${field.id}" onchange="updateMLFB()">
+        <option value="">— Select —</option>
+        ${field.options.map(o => `<option value="${o.val}">${o.label}</option>`).join('')}
+      </select>
+    </div>
+  `).join('');
+  
+  currentConfig = {};
+  document.getElementById('mlfbBox').style.display = 'none';
+  document.getElementById('configCard').style.display = 'block';
+  document.getElementById('configCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function updateMLFB() {
+  const schema = getConfigSchema(selectedFamily, selectedModel.code);
+  currentConfig = {};
+  let allFilled = true;
+  schema.forEach(f => {
+    const val = document.getElementById('cfg-' + f.id).value;
+    currentConfig[f.id] = val;
+    if (!val && f.id !== 'note') allFilled = false;
+  });
+  
+  // Show MLFB only when all required fields are filled
+  if (allFilled) {
+    const mlfb = buildMLFB(selectedModel, currentConfig);
+    document.getElementById('mlfbCode').textContent = mlfb;
+    document.getElementById('mlfbMeta').textContent = `${selectedModel.name} · Generated ${new Date().toLocaleString()}`;
+    
+    // Specs summary
+    const summary = schema.filter(f => currentConfig[f.id]).map(f => {
+      const opt = f.options.find(o => o.val === currentConfig[f.id]);
+      return `<span>${f.label}:</span><strong>${opt ? opt.label : currentConfig[f.id]}</strong>`;
+    });
+    document.getElementById('specsSummary').innerHTML = '<h4 style="color:rgba(255,255,255,.6)">Configuration</h4><div class="specs-list">' + summary.join('') + '</div>';
+    
+    document.getElementById('mlfbBox').style.display = 'block';
+  } else {
+    document.getElementById('mlfbBox').style.display = 'none';
+  }
+}
+
+function buildMLFB(model, config) {
+  // Build MLFB code from model base + config values
+  // Pattern: [BASE]-[concatenated config values]Z (Z = options block placeholder)
+  const order = ['measType','range','output','process','wetted','staticP','sil','atex','cert','display','sensor','probeL','dn','lining','electrodes','flanges','mount','power','temp'];
+  const parts = [];
+  order.forEach(key => {
+    if (config[key]) parts.push(config[key]);
+  });
+  
+  if (parts.length === 0) return model.mlfbBase;
+  return `${model.mlfbBase}-${parts.join('')}`;
+}
+
+function copyMLFB() {
+  const code = document.getElementById('mlfbCode').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    alert('MLFB code copied to clipboard:\n' + code);
+  });
+}
+
+function resetConfig() {
+  document.querySelectorAll('#configForm select').forEach(s => s.value = '');
+  document.getElementById('mlfbBox').style.display = 'none';
+  currentConfig = {};
+}
+
+// =====================================================
+// CART
+// =====================================================
+function addToCart() {
+  const code = document.getElementById('mlfbCode').textContent;
+  if (!code || code === '—') return;
+  
+  const schema = getConfigSchema(selectedFamily, selectedModel.code);
+  const specs = schema.filter(f => currentConfig[f.id]).map(f => {
+    const opt = f.options.find(o => o.val === currentConfig[f.id]);
+    return { label:f.label, value: opt ? opt.label : currentConfig[f.id] };
+  });
+  
+  cart.push({
+    id: Date.now() + '-' + Math.random().toString(36).substr(2,5),
+    family: FAMILIES.find(f => f.code === selectedFamily).name,
+    model: selectedModel.name,
+    mlfb: code,
+    specs: specs,
+    qty: 1,
+    timestamp: new Date().toISOString()
+  });
+  
+  saveCart();
+  updateCartCount();
+  
+  // Visual feedback
+  const btn = event.target;
+  const orig = btn.textContent;
+  btn.textContent = '✓ Added';
+  btn.style.background = 'var(--green)';
+  btn.style.color = '#fff';
+  setTimeout(() => {
+    btn.textContent = orig;
+    btn.style.background = '';
+    btn.style.color = '';
+  }, 1500);
+}
+
+function updateCartCount() {
+  document.getElementById('cartCount').textContent = cart.length;
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem('nh-mlfb-cart', JSON.stringify(cart));
+  } catch(e) {}
+}
+
+function openCart() {
+  renderCart();
+  document.getElementById('cartDrawer').classList.add('open');
+  document.getElementById('overlay').classList.add('active');
+}
+
+function closeCart() {
+  document.getElementById('cartDrawer').classList.remove('open');
+  document.getElementById('overlay').classList.remove('active');
+}
+
+function renderCart() {
+  const body = document.getElementById('cartBody');
+  if (cart.length === 0) {
+    body.innerHTML = '<div class="cart-empty">Your cart is empty.<br>Configure a SITRANS device and click "Add to Cart".</div>';
+    return;
+  }
+  body.innerHTML = cart.map((item, idx) => `
+    <div class="cart-item">
+      <button class="cart-item-remove" onclick="removeFromCart('${item.id}')">×</button>
+      <div class="cart-item-code">${item.mlfb}</div>
+      <div class="cart-item-meta">${item.model}</div>
+      <div style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:11px">
+        <label style="color:var(--gray-600)">Qty:</label>
+        <input type="number" min="1" value="${item.qty}" onchange="updateQty('${item.id}', this.value)" style="width:60px;padding:4px 6px;font-size:12px">
+      </div>
+    </div>
+  `).join('');
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(item => item.id !== id);
+  saveCart();
+  updateCartCount();
+  renderCart();
+}
+
+function updateQty(id, val) {
+  const item = cart.find(i => i.id === id);
+  if (item) {
+    item.qty = parseInt(val) || 1;
+    saveCart();
+  }
+}
+
+function submitRequest() {
+  const name = document.getElementById('reqName').value.trim();
+  const company = document.getElementById('reqCompany').value.trim();
+  const email = document.getElementById('reqEmail').value.trim();
+  const notes = document.getElementById('reqNotes').value.trim();
+  
+  if (!name || !email) {
+    alert('Please fill in your name and email.');
+    return;
+  }
+  if (cart.length === 0) {
+    alert('Your cart is empty.');
+    return;
+  }
+  
+  // Build email body
+  let body = `New SITRANS quote request from ${name}`;
+  if (company) body += ` (${company})`;
+  body += `\n\nReply to: ${email}\n\n`;
+  body += `========================================\n`;
+  body += `REQUESTED ITEMS (${cart.length})\n`;
+  body += `========================================\n\n`;
+  
+  cart.forEach((item, idx) => {
+    body += `${idx + 1}. ${item.model} — Qty: ${item.qty}\n`;
+    body += `   MLFB: ${item.mlfb}\n`;
+    body += `   Configuration:\n`;
+    item.specs.forEach(s => {
+      body += `   · ${s.label}: ${s.value}\n`;
+    });
+    body += `\n`;
+  });
+  
+  if (notes) {
+    body += `========================================\n`;
+    body += `NOTES / PROJECT INFO\n`;
+    body += `========================================\n${notes}\n\n`;
+  }
+  
+  body += `========================================\n`;
+  body += `Generated by NH SITRANS MLFB Generator\n`;
+  body += `${new Date().toLocaleString()}\n`;
+  
+  const subject = `SITRANS quote request — ${cart.length} item${cart.length > 1 ? 's' : ''} — ${company || name}`;
+  const mailto = `mailto:roberto.alberio@nortekhendriks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  
+  window.location.href = mailto;
+  
+  // After mailto, ask if cart should be cleared
+  setTimeout(() => {
+    if (confirm('Email opened in your mail client.\n\nClear the cart now?')) {
+      cart = [];
+      saveCart();
+      updateCartCount();
+      renderCart();
+      closeCart();
+    }
+  }, 800);
+}
+
+// Init
+renderFamilies();
+updateCartCount();
+</script>
+</body>
+</html>
